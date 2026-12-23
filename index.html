@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staffbound</title>
+<meta name="claude:search" content="Staffbound is a pixel-art magic adventure game seen from above. You pick one element, fire, water, earth or electricity, raise a pet that fights beside you, and cross a big map in five lands to beat four wardens and save your best friend from the darkness. It has side quests, spells, pet care, bosses and a customizable wizard, and works with keyboard, touch or a game controller. An action adventure RPG in the style of classic top-down adventure games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Staffbound">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1838">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" media="print" onload="this.media='all'">
+</head>
+<body data-dev="key">
+<canvas id="cv"></canvas>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="tl">
+    <div class="bar" id="hpw"><i id="hpb"></i><b id="hpt"></b></div>
+    <div class="bar" id="mpw"><i id="mpb"></i></div>
+    <div id="lvw"><span id="lvt"></span><div class="bar" id="xpw"><i id="xpb"></i></div></div>
+    <div id="purse"><span id="cn"></span><button id="bpet" data-a="menu|pet" aria-label="Your pet"></button></div>
+  </div>
+  <div id="boss" hidden><b id="bn"></b><div class="bar"><i id="bhp"></i></div></div>
+  <div id="tr">
+    <button id="mm" data-a="map" aria-label="Open the map"><canvas id="mini" width="60" height="60"></canvas></button>
+    <div id="obj"><b id="on"></b><span id="ot"></span></div>
+    <button id="bm" data-a="menu">Menu</button>
+  </div>
+  <div id="help" hidden></div>
+  <button id="use" data-hit="use" hidden></button>
+  <div id="btns">
+    <button id="b0" class="tb big" aria-label="Cast magic"></button>
+    <button id="b1" class="tb" data-hit="s1"></button><button id="b2" class="tb" data-hit="s2"></button><button id="b3" class="tb" data-hit="s3"></button>
+    <button id="bd" class="tb" data-hit="dodge" aria-label="Dodge"></button>
+    <button id="bp" class="tb sm" data-hit="potion" aria-label="Drink a potion"></button>
+    <button id="be" class="tb sm" data-hit="el" aria-label="Swap element" hidden></button>
+  </div>
+  <div id="stick" hidden><i></i></div>
+</div>
+<div id="bub" hidden></div>
+<div id="tip" hidden></div>
+<div id="toasts"></div>
+<div id="dlg" hidden><img id="dpic" alt=""><div><b id="dname"></b><p id="dtxt"></p></div><span id="dmore">▼</span></div>
+<button id="skip" data-a="skip" hidden>Skip scene</button>
+<div id="ui" hidden></div>
+<div id="load">Growing the world...</div>
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/foes.js"></script>
+<script src="js/story.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
