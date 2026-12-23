@@ -13,13 +13,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- input: keyboard, mouse, touch and controller all end up in the same few numbers ---------- */
 const Inp={mx:0,my:0,fire:false,aim:null,dev:'key',keys:new Set(),press:new Set(),mouse:{x:0,y:0,down:false},
-  stick:null,tfire:false,bot:null,pad:{},uiHeld:0,
+  stick:null,tfire:false,bot:null,pad:{},uiHeld:0,pinfo:{},nin:true,npads:0,
   KEY:{KeyE:'use',Enter:'use',Space:'dodge',Digit1:'s1',KeyK:'s1',Digit2:'s2',KeyL:'s2',Digit3:'s3',Semicolon:'s3',KeyQ:'el',KeyF:'potion',KeyP:'pet',KeyM:'map',Escape:'menu',Tab:'menu',KeyC:'petcare'},
   setDev(d){if(this.dev!==d){this.dev=d;document.body.dataset.dev=d;if(typeof UI!=='undefined')UI.hudDirty=true}},
   init(cv){
     addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'){if(e.code==='Escape')e.target.blur();return}
       if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-      Snd.wake();this.setDev('key');if(e.repeat)return;this.keys.add(e.code);
+      Snd.wake();if(e.repeat)return;this.keys.add(e.code);if(Co.src==='keys'&&!UI.open()&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Comma','Period','Slash','ShiftRight'].includes(e.code)){e.preventDefault();if(e.code==='Period')Co.c.power=1;if(e.code==='Slash')Co.c.dash=1;return}this.setDev('key');
       if(UI.open()){UI.key(e.code);return}
       const a=this.KEY[e.code];if(a)this.press.add(a)});
     addEventListener('keyup',e=>this.keys.delete(e.code));
@@ -34,20 +34,28 @@ const Inp={mx:0,my:0,fire:false,aim:null,dev:'key',keys:new Set(),press:new Set(
     addEventListener('pointerup',up);addEventListener('pointercancel',up)},
   stickMove(e){const s=this.stick;if(!s||s.id!==e.pointerId)return;s.dx=e.clientX-s.x;s.dy=e.clientY-s.y;const m=hyp(s.dx,s.dy),R=46;if(m>R){s.dx*=R/m;s.dy*=R/m}UI.stick(s)},
   release(){this.keys.clear();this.mouse.down=false;this.tfire=false;this.stick=null;UI.stick(null)},
-  pads(){let gp=null;try{for(const g of navigator.getGamepads?.()||[])if(g&&g.connected){gp=g;break}}catch{}
-    if(!gp)return null;const b=i=>!!gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5),ax=i=>{const v=gp.axes[i]||0;return Math.abs(v)<.22?0:v};
-    const now={use:b(0),dodge:b(1),fire:b(2),s1:b(3),el:b(4),s2:b(5),potion:b(6),s3:b(7),map:b(8),menu:b(9),pet:b(12),up:b(12),down:b(13),left:b(14),right:b(15)},edge={};
-    for(const k in now)edge[k]=now[k]&&!this.pad[k];this.pad=now;return{now,edge,x:ax(0),y:ax(1),rx:ax(2),ry:ax(3)}},
+  /* Nintendo controllers put A on the right and B at the bottom, the reverse of Xbox. Every button here goes by the letter printed on it */
+  padRead(gp){const nin=!/xbox|xinput|dualshock|dualsense|054c|045e|playstation/i.test(gp.id),b=gp.buttons.map(x=>!!x&&(x.pressed||x.value>.5));if(UI.set.swap){[b[0],b[1]]=[b[1],b[0]];[b[2],b[3]]=[b[3],b[2]]}
+    const dz=(x,y)=>{x=+x||0;y=+y||0;const m=hyp(x,y);if(m<.24||m>2)return[0,0];const k=Math.min(1,(m-.24)/.66)/m;return[x*k,y*k]};let I=this.pinfo[gp.index];
+    /* some browsers list the triggers between the two sticks. Those do not rest at 0, so the right stick is the next pair that does */
+    if(!I||I.id!==gp.id){I=this.pinfo[gp.index]={id:gp.id,rs:[2,3]};if(gp.mapping!=='standard'&&gp.axes.length>4){const z=[...gp.axes.keys()].filter(i=>i>1&&Math.abs(gp.axes[i])<.3);if(z.length>1)I.rs=z.slice(0,2)}}
+    const[x,y]=dz(gp.axes[0],gp.axes[1]),[rx,ry]=dz(gp.axes[I.rs[0]],gp.axes[I.rs[1]]);
+    const now={use:nin?b[1]:b[0],dodge:nin?b[0]:b[1],fire:nin?b[2]:b[2],s1:b[3],el:b[4],s2:b[5],potion:b[6],s3:b[7],map:b[8],menu:b[9],pet:b[12],up:b[12],down:b[13],left:b[14],right:b[15]},edge={},pr=this.pad[gp.index]||now;for(const k in now)edge[k]=!!now[k]&&!pr[k];this.pad[gp.index]=now;return{i:gp.index,nin,now,edge,x,y,rx,ry,any:Object.values(edge).some(v=>v)}},
+  pads(){let L=[];try{L=[...navigator.getGamepads?.()||[]].filter(g=>g&&g.connected&&g.buttons.length>5)}catch{}this.npads=L.length;let w=null;for(const gp of L){const r=this.padRead(gp);
+      if(Co.claim){if(r.any&&performance.now()-Co.claim>500){UI.claimed(r.i);continue}}
+      if(Co.src==='pad'&&Co.pad===r.i){Co.padIn(r);continue}const act=r.any||r.x||r.y||r.rx||r.ry||Object.values(r.now).some(v=>v);if(!w||act)w=r}
+    if(Co.src==='pad'&&Co.mode==='local'&&!L.some(g=>g.index===Co.pad)){Co.stop(true);UI.toast('The pet player\'s controller is gone','Turn it on, then start co-op again from the menu.','bad')}
+    if(w){if(w.nin!==this.nin){this.nin=w.nin;UI.hudDirty=true}if(w.any){Snd.wake();if(!this.sndTip&&Snd.ac&&Snd.ac.state!=='running'){this.sndTip=1;setTimeout(()=>{if(Snd.ac.state!=='running')UI.tip('No sound? Tap the screen once.')},900)}}}return Co.claim?null:w},
   poll(dt){
     if(this.bot){this.mx=this.bot.mx||0;this.my=this.bot.my||0;this.fire=!!this.bot.fire;this.aim=null;for(const k of this.bot.press||[])this.press.add(k);this.bot.press=[];return}
-    const k=c=>this.keys.has(c);let x=(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),y=(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0);
+    const k2=Co.src==='keys';if(k2)Co.keysIn();const k=c=>(!k2||!c.startsWith('Arrow'))&&this.keys.has(c);let x=(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0),y=(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0);
     this.fire=k('KeyJ')||this.mouse.down||this.tfire;this.aim=null;if(this.mouse.down)this.aim='mouse';
     if(this.stick){const R=46;x=this.stick.dx/R;y=this.stick.dy/R;if(hyp(x,y)<.2)x=y=0}
     const g=this.pads();
     if(g){if(Object.values(g.edge).some(v=>v)||g.x||g.y||g.rx||g.ry)this.setDev('pad');
       if(UI.open()){this.uiHeld-=dt;const dir=g.edge.up?'ArrowUp':g.edge.down?'ArrowDown':g.edge.left?'ArrowLeft':g.edge.right?'ArrowRight':null;
         if(dir)UI.key(dir);else if((g.x||g.y)&&this.uiHeld<=0){this.uiHeld=.22;UI.key(Math.abs(g.x)>Math.abs(g.y)?(g.x>0?'ArrowRight':'ArrowLeft'):(g.y>0?'ArrowDown':'ArrowUp'))}
-        if(!g.x&&!g.y)this.uiHeld=0;if(g.edge.use)UI.key('Enter');if(g.edge.dodge||g.edge.menu)UI.key('Escape')}
+        if(!g.x&&!g.y)this.uiHeld=0;if(g.ry)for(const e of[$('ui'),$('ui').firstElementChild])if(e)e.scrollTop+=g.ry*dt*700;if(g.edge.use)UI.key('Enter');if(g.edge.dodge||g.edge.menu)UI.key('Escape')}
       else{if(g.x||g.y){x=g.x;y=g.y}if(g.now.fire)this.fire=true;if(g.rx||g.ry){this.aim=Math.atan2(g.ry,g.rx);this.fire=true}
         for(const a of['use','dodge','s1','s2','s3','el','potion','map','menu','pet'])if(g.edge[a])this.press.add(a)}}
     const m=hyp(x,y);if(m>1){x/=m;y/=m}this.mx=x;this.my=y},
@@ -65,7 +73,7 @@ const Snd={ac:null,mus:null,sfx:null,vol:{m:.6,s:.8},want:null,cur:null,step:0,n
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+l);o.connect(g);g.connect(out);o.start(t);o.stop(t+l+.03)},
   hiss(t,l,v,fr,out,type='lowpass',fr2){const c=this.ac,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;s.loop=true;f.type=type;f.frequency.setValueAtTime(fr,t);if(fr2)f.frequency.exponentialRampToValueAtTime(fr2,t+l);
     g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+l+.02)},
-  play(k){const c=this.ac;if(!c||c.state!=='running')return;const t=c.currentTime,o=this.sfx;if(t-(this.last[k]||-1)<.045)return;this.last[k]=t;const T=(...a)=>this.tone(a[0],t+a[1],a[2],a[3],a[4],o,a[5]),H=(...a)=>this.hiss(t+a[0],a[1],a[2],a[3],o,a[4],a[5]);
+  play(k){if(typeof Net!=='undefined'&&Net.host()&&k!=='talk'&&k!=='ui'){const n=performance.now();if(!(n-(this.nl?.[k]||0)<130)){(this.nl||(this.nl={}))[k]=n;Net.send('q',k)}}const c=this.ac;if(!c||c.state!=='running')return;const t=c.currentTime,o=this.sfx;if(t-(this.last[k]||-1)<.045)return;this.last[k]=t;const T=(...a)=>this.tone(a[0],t+a[1],a[2],a[3],a[4],o,a[5]),H=(...a)=>this.hiss(t+a[0],a[1],a[2],a[3],o,a[4],a[5]);
     switch(k){
       case'fire':H(0,.22,.35,1400,'lowpass',300);T(240,0,.12,'triangle',.18,120);break;
       case'water':T(420,0,.14,'sine',.28,760);H(0,.12,.12,2600,'bandpass');break;

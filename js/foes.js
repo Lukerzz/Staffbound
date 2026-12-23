@@ -1,18 +1,20 @@
 'use strict';
 /* ---------- monsters ---------- st: 0 waiting, 1 moving, 2 winding up (watch out), 3 attacking, 4 resting */
 const FH={scarecrow:38,root:34,hand:38,menhir:44,angler:32,heron:44,urn:38,candle:40,salam:22,brazier:36,coil:42,kite:40,hound:30,hollow:40,lamp:52,blot:28};
-function spawn(k,x,y,o={}){const F=FOE[k],t=Math.max(tier(),clamp((S.lv-3)/3,0,4.5)),hp=Math.round(F[2]*(1+.42*t)*DIFFS[S.diff][3]);const f={id:G.nid++,k,x,y,hx:x,hy:y,hp,mhp:hp,dmg:F[3]*(1+.17*t),v:F[4],r:F[5],el:F[6],st:0,tm:rand(.4,1.4),a:rand(TAU),h:FH[k],cy:8,sg:G.nid%2?1:-1,born:G.t,...o};G.foes.push(f);return f}
-const toP=f=>Math.atan2(G.p.y-f.y,G.p.x-f.x);
+function spawn(k,x,y,o={}){const F=FOE[k],co=Co.on()?1.3:1,t=Math.max(tier(),clamp((S.lv-3)/3,0,4.5)),hp=Math.round(co*F[2]*(1+.42*t)*DIFFS[S.diff][3]);const f={id:G.nid++,k,x,y,hx:x,hy:y,hp,mhp:hp,dmg:F[3]*(1+.17*t),v:F[4],r:F[5],el:F[6],st:0,tm:rand(.4,1.4),a:rand(TAU),h:FH[k],cy:8,sg:G.nid%2?1:-1,born:G.t,...o};G.foes.push(f);return f}
+const toP=f=>{const q=f.tp||G.p;return Math.atan2(q.y-f.y,q.x-f.x)};
+/* in co-op a monster goes for the closer one of you */
+const whom=f=>petAwake()&&hyp(G.pet.x-f.x,G.pet.y-f.y)<hyp(G.p.x-f.x,G.p.y-f.y)*.85?G.pet:G.p;
 const step=(f,a,v,dt,fly)=>walk(f,Math.cos(a)*v*dt*(f.slow>0?f.slk:1),Math.sin(a)*v*dt*(f.slow>0?f.slk:1),Math.min(7,f.r),fly);
 function rest(f,t){f.st=4;f.tm=t}
 const BRAIN={
   hopper(f,dt,d,a){if(f.st===1){step(f,f.a,f.v*2.2,dt);f.z=Math.sin(clamp(f.tm/.4,0,1)*Math.PI)*12;if(f.tm<=0){f.z=0;rest(f,rand(.35,.8))}}else if(f.tm<=0){f.st=1;f.tm=.4;f.a=d<150?a+rand(-.3,.3):rand(TAU)}},
   stalk(f,dt,d,a){if(f.st===2){if(f.tm<=0){f.st=3;f.tm=.24;Snd.play('dodge')}}else if(f.st===3){step(f,f.a,190,dt);if(f.tm<=0)rest(f,.7)}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(.3,.8)}}else{step(f,d>46?a:a+1.5*f.sg,f.v,dt);if(d<58&&f.tm<=0){f.st=2;f.tm=.45;f.a=a}}},
-  hand(f,dt,d,a){if(f.st===0||f.st===4){if(f.tm<=0&&d<170){f.hide=true;f.st=5;f.tm=.45;burst(f.x,f.y,'#6a4a30',10,50)}}else if(f.st===5){if(f.tm<=0){const q=freeNear(G.p.x+(Inp.mx||0)*22,G.p.y+(Inp.my||0)*22,5);f.x=q.x;f.y=q.y;tele(f.x,f.y,21,.75,f.dmg,'#8cc63f');f.st=2;f.tm=.75}}else if(f.st===2){if(f.tm<=0){f.hide=false;rest(f,rand(1.5,2.1))}}},
+  hand(f,dt,d,a){if(f.st===0||f.st===4){if(f.tm<=0&&d<170){f.hide=true;f.st=5;f.tm=.45;burst(f.x,f.y,'#6a4a30',10,50)}}else if(f.st===5){if(f.tm<=0){const T=f.tp||G.p,m=T===G.p?22:0,q=freeNear(T.x+(Inp.mx||0)*m,T.y+(Inp.my||0)*m,5);f.x=q.x;f.y=q.y;tele(f.x,f.y,21,.75,f.dmg,'#8cc63f');f.st=2;f.tm=.75}}else if(f.st===2){if(f.tm<=0){f.hide=false;rest(f,rand(1.5,2.1))}}},
   slam(f,dt,d,a){f.z=5+Math.sin(G.t*2+f.id)*2;if(f.st===2){f.z=5+(1-f.tm/.8)*16;if(f.tm<=0){f.z=0;G.shake=Math.max(G.shake,4);for(let i=0;i<5;i++)shoot(f,f.a+(i-2)*.32,95,f.dmg*.6,'#d8d0a0',4);rest(f,1.2)}}else if(f.st===4){f.z=0;if(f.tm<=0){f.st=1;f.tm=rand(.8,1.4)}}else{step(f,a,f.v,dt);if(d<70&&f.tm<=0){f.st=2;f.tm=.8;f.a=a;tele(f.x,f.y,36,.8,f.dmg,'#f0e29a')}}},
   lunge(f,dt,d,a){if(f.st===2){if(f.tm<=0){f.st=3;f.tm=.5;Snd.play('dodge')}}else if(f.st===3){step(f,f.a,165,dt);if(f.tm<=0)rest(f,.9)}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(.7,1.4)}}else{step(f,d>80?a:a+1.7*f.sg,f.v,dt);if(d<115&&f.tm<=0){f.st=2;f.tm=.6;f.a=a;glow(f.x+Math.cos(a)*10,f.y-26,20,'#ffe86a',.5)}}},
   stab(f,dt,d,a){if(f.st===2){if(f.tm<=0)rest(f,.9)}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(.6,1.3)}}else{step(f,d>74?a:d<52?a+Math.PI:a+1.6*f.sg,f.v,dt);if(d<92&&f.tm<=0){f.st=2;f.tm=.6;f.a=a;tele(f.x,f.y-4,0,.6,f.dmg,'#9fd8ff',{len:98,w:12,a})}}},
-  lob(f,dt,d,a){if(f.st===2){if(f.tm<=0){for(let i=0;i<3;i++)tele(G.p.x+(i?rand(-34,34):0),G.p.y+(i?rand(-28,28):0),19,.85+i*.15,f.dmg,'#58b8e8');Snd.play('water');rest(f,rand(1.7,2.4))}}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=.4}}else{step(f,d<80?a+Math.PI:a,f.v,dt);if(d<180&&f.tm<=0){f.st=2;f.tm=.5}}},
+  lob(f,dt,d,a){if(f.st===2){if(f.tm<=0){for(let i=0;i<3;i++)tele((f.tp||G.p).x+(i?rand(-34,34):0),(f.tp||G.p).y+(i?rand(-28,28):0),19,.85+i*.15,f.dmg,'#58b8e8');Snd.play('water');rest(f,rand(1.7,2.4))}}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=.4}}else{step(f,d<80?a+Math.PI:a,f.v,dt);if(d<180&&f.tm<=0){f.st=2;f.tm=.5}}},
   shooter(f,dt,d,a){if(f.st===2){if(f.tm<=0){shoot(f,toP(f),120,f.dmg,'#ff8a3a',5);Snd.play('fire');rest(f,.4)}}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(.8,1.5)}}else{step(f,d<70?a+Math.PI:d>120?a:a+1.6*f.sg,f.v,dt);if(d<165&&f.tm<=0){f.st=2;f.tm=.5}}},
   charge(f,dt,d,a){if(f.st===2){if(f.tm<=0){f.st=3;f.tm=.8;f.fd=0;Snd.play('fire')}}else if(f.st===3){const h=step(f,f.a,185,dt);f.fd-=dt;if(f.fd<=0){f.fd=.14;tele(f.x,f.y,10,.55,f.dmg*.6,'#ff7a2e',{hush:1})}if(h||f.tm<=0)rest(f,1)}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(.6,1.2)}}else{step(f,d>90?a:a+1.5*f.sg,f.v,dt);if(d<125&&f.tm<=0){f.st=2;f.tm=.55;f.a=a}}},
   burst(f,dt,d,a){if(f.st===2){if(f.tm<=0){for(let i=0;i<9;i++)shoot(f,i/9*TAU+f.a,88,f.dmg*.8,'#ff8a3a',4);Snd.play('boom');rest(f,1.1)}}else if(f.st===4){if(f.tm<=0){f.st=1;f.tm=rand(1,1.8)}}else{step(f,a,f.v,dt);if(d<120&&f.tm<=0){f.st=2;f.tm=.65;f.a=a}}},
@@ -27,14 +29,14 @@ const safeZone=()=>S.stage>=7&&Object.entries(W.towns).some(([k,t])=>(k!=='h'||S
 function updFoes(dt){const p=G.p,safe=safeZone();for(const f of G.foes){if(f.dead||f.boss)continue;f.fl-=dt;f.slow-=dt;if(f.burn>0){f.burn-=dt;f.bt=(f.bt||0)-dt;if(f.bt<=0){f.bt=.6;hitFoe(f,f.bd,'fire',0,0,'burn');if(f.dead)continue}if(Math.random()<.2)G.fx.push({k:'p',x:f.x+rand(-6,6),y:f.y-rand(4,20),vx:0,vy:-20,t:0,l:.4,c:'#ff9a3a',s:2})}
     if(f.kx||f.ky){walk(f,f.kx*dt,f.ky*dt,5);const k=Math.exp(-8*dt);f.kx*=k;f.ky*=k;if(hyp(f.kx,f.ky)<5)f.kx=f.ky=0}
     if(f.stun>0){f.stun-=dt;if(f.st===5)f.tm-=dt;continue}
-    const d=hyp(p.x-f.x,p.y-f.y),a=toP(f),B=FOE[f.k][1],ox=f.x;f.tm-=dt;
+    f.tp=whom(f);const d=hyp(f.tp.x-f.x,f.tp.y-f.y),a=toP(f),B=FOE[f.k][1],ox=f.x;f.tm-=dt;
     if(!safe&&!f.agro&&d<(f.sight||150)&&p.hp>0)f.agro=true;const far=hyp(f.x-f.hx,f.y-f.hy);if(!f.keep&&(far>330||p.hp<=0||safe)&&f.agro&&f.st!==3&&f.st!==5&&f.st!==2){f.agro=false;f.back=true}
     if(f.agro&&!f.back){BRAIN[B](f,dt,d,a);G.combat=Math.max(G.combat,2)}
     else if(B==='hopper')BRAIN.hopper(f,dt,999,a);
     else if(f.v){if(f.back||far>50){step(f,Math.atan2(f.hy-f.y,f.hx-f.x),f.v,dt);if(far<24||(f.bk=(f.bk||0)+dt)>6){f.back=false;f.bk=0;f.hx=f.x;f.hy=f.y}}else{if(f.tm<=0){f.tm=rand(1,3);f.a=rand(TAU);f.st=Math.random()<.5?0:1}if(f.st===1)step(f,f.a,f.v*.4,dt)}}
-    if(Math.abs(p.x-f.x)>4&&f.agro)f.fx=p.x<f.x;else if(Math.abs(f.x-ox)>.05)f.fx=f.x<ox;f.mv=Math.abs(f.x-ox)>.02||f.st===1;
+    if(Math.abs(f.tp.x-f.x)>4&&f.agro)f.fx=f.tp.x<f.x;else if(Math.abs(f.x-ox)>.05)f.fx=f.x<ox;f.mv=Math.abs(f.x-ox)>.02||f.st===1;
     if(G.fight){const q=hyp(f.x-G.fight.x,f.y-G.fight.y);if(q>G.fight.r-6){f.x+=(G.fight.x-f.x)/q*3;f.y+=(G.fight.y-f.y)/q*3}}
-    if(!f.hide&&f.k!=='scarecrow'&&d<f.r+5&&G.t-f.born>.6)hurt(f.dmg*.7,f.x,f.y);else if(f.k==='scarecrow'&&f.st===1&&d<f.r+5)hurt(f.dmg,f.x,f.y)}
+    if(!f.hide&&(f.k==='scarecrow'?f.st===1:G.t-f.born>.6)){const h=f.dmg*(f.k==='scarecrow'?1:.7);if(hyp(p.x-f.x,p.y-f.y)<f.r+5)hurt(h,f.x,f.y);if(petAwake()&&hyp(G.pet.x-f.x,G.pet.y-f.y)<f.r+4)hurtPet(h)}}
   G.foes=G.foes.filter(f=>!f.dead)}
 
 /* ---------- wardens ----------
@@ -79,7 +81,7 @@ const BPAT={gnarl:['roots','acorns','stomp','fan','helpers'],tide:['jets','bubbl
 const BSIG={gnarl:'forest',tide:'deluge',lion:'sunwheel',spider:'storm'},BSPD={gnarl:26,tide:24,lion:46,spider:52,ash:50};
 class Fight{
   constructor(k,x,y,r,onWin){this.k=k;this.x=x;this.y=y;this.r=r;this.onWin=onWin;this.pi=0;this.g=null;this.w=1.2;this.t=0;const B=BOSS[k],same=B[3]&&B[3]===S.el,t=k==='ash'?4:tier();this.same=same;const lost=S.told['l_'+k]||0,ez=1-Math.min(.36,lost*.06);if(lost)later(1,()=>UI.tip('You wore it down last time. It is a little weaker now.'));
-    const hp=Math.round(B[1]*(1+.11*(S.lv-1))**1.9*(same?1.2:1)*DIFFS[S.diff][3]*ez);const b=this.b={boss:true,k,x,y:y-34,hp,mhp:hp,dmg:B[2]*(1+.13*t)*(same?1.1:1)*ez,r:B[4],el:k==='ash'?'fire':B[3],h:k==='ash'?36:84,cy:k==='ash'?10:26,sy:k==='ash'?12:30,st:0,z:0,fl:0,slow:0,mv:'chase',tired:0,ph:0,onZero:()=>this.zero()};
+    const hp=Math.round((Co.on()?1.35:1)*B[1]*(1+.11*(S.lv-1))**1.9*(same?1.2:1)*DIFFS[S.diff][3]*ez);const b=this.b={boss:true,k,x,y:y-34,hp,mhp:hp,dmg:B[2]*(1+.13*t)*(same?1.1:1)*ez,r:B[4],el:k==='ash'?'fire':B[3],h:k==='ash'?36:84,cy:k==='ash'?10:26,sy:k==='ash'?12:30,st:0,z:0,fl:0,slow:0,mv:'chase',tired:0,ph:0,onZero:()=>this.zero()};
     G.foes=[];for(const c of W.camps)c.foes=[];G.foes.push(b);G.shots=[];G.tel=[];Snd.play('dark');UI.boss(b,B[0])}
   tick(dt){const b=this.b,p=G.p;this.t+=dt;b.fl-=dt;b.tired=Math.max(0,b.tired-dt);G.combat=5;if(p.hp<=0||this.over)return;b.fx=p.x<b.x;b.ph+=dt*6;
     if(b.burn>0){b.burn-=dt;b.bt=(b.bt||0)-dt;if(b.bt<=0){b.bt=.6;hitFoe(b,b.bd,'fire',0,0,'burn');if(this.over)return}}
@@ -89,8 +91,8 @@ class Fight{
     if(b.mv==='chase'&&d>this.near())step(b,a+Math.sin(this.t*.8)*.5,v,dt,1);else if(b.mv==='dash')step(b,b.da,250,dt,1);
     const q=hyp(b.x-this.x,b.y-this.y),L=this.r-(b.r+4);if(q>L){b.x=this.x+(b.x-this.x)/q*L;b.y=this.y+(b.y-this.y)/q*L}
     if(b.pull>0&&d>20&&p.dg<=0)walk(p,(b.x-p.x)/d*46*dt,(b.y-p.y)/d*46*dt);
-    if(!b.hide&&b.z<14&&d<b.r+3)hurt(b.dmg*.8,b.x,b.y);
-    this.w-=dt;let n=0;while(this.w<=0&&n++<9){if(!this.g){b.mv='';this.g=this.next()}const r=this.g.next();if(r.done){this.g=null;b.mv='chase';b.st=0;b.z=0;this.w+=(b.hot?.5:.9)*(this.same?.85:1);if(this.w<=0)this.w=.1}else this.w+=r.value}}
+    if(!b.hide&&b.z<14&&d<b.r+3)hurt(b.dmg*.8,b.x,b.y);if(!b.hide&&b.z<14&&petAwake()&&hyp(G.pet.x-b.x,G.pet.y-b.y)<b.r+2)hurtPet(b.dmg*.6);
+    this.w-=dt;let n=0;while(this.w<=0&&n++<9){if(!this.g){b.mv='';b.tp=petAwake()&&Math.random()<.3?G.pet:null;this.g=this.next()}const r=this.g.next();if(r.done){this.g=null;b.mv='chase';b.st=0;b.z=0;this.w+=(b.hot?.5:.9)*(this.same?.85:1);if(this.w<=0)this.w=.1}else this.w+=r.value}}
   near(){return this.k==='ash'?90:this.k==='tide'?70:46}
   next(){const L=BPAT[this.k];let k;if(this.k==='ash'){k=this.ph<4?(this.pi%2?['fan','bubbles','stomp','orbs'][this.ph]:L[this.ph]):this.pi%3===0?'aAll':pick(L)}else{const l=this.same||this.b.hot&&tier()>1?[...L.slice(0,2),BSIG[this.k],...L.slice(2)]:L;k=l[this.pi%l.length]}this.pi++;return ATK[k](this.b)}
   zero(){if(this.over)return;this.over=true;G.shots=[];G.tel=[];const b=this.b;b.safe=true;b.st=0;for(const f of G.foes)if(f!==b)f.dead=true;UI.boss(null);G.p.inv=9;this.onWin(b)}

@@ -8,6 +8,7 @@ A pixel-art magic adventure seen from above. You and your best friend Ash both c
 - 4 wardens in any order you like, then Ash himself
 - 3 quests with Ash and 26 side quests
 - 10 of Ash's pages to find
+- Co-op for two: one player is the wizard, the other is the pet
 - Character creator, hats, 5 staffs and 3 difficulties
 
 ## Play
@@ -28,7 +29,25 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | Swap element (once golden) | Q | L |
 | Map, menu | M, Esc | −, + |
 
+The letters are the ones printed on a Nintendo controller. On an Xbox controller, X and Y trade places, and the game shows the right letters by itself. If they are ever wrong, turn on "Swap A/B and X/Y" in Settings.
+
 On a phone or tablet, drag on the left side of the screen to walk and use the buttons on the right.
+
+## Co-op
+
+Open Menu, then Co-op. The story and the save belong to the wizard.
+
+- **Same screen:** the pet player uses their own controller, or the arrow keys.
+- **Two devices:** the wizard gets a four-letter game code. The other player picks "Join a friend" on the title screen and types it in.
+
+| Pet | Controller | Same keyboard | Own device |
+|---|---|---|---|
+| Run | Left stick | Arrow keys | WASD, or drag |
+| Attack | Hold Y | Hold , | J, or the big button |
+| Big power (hits everything near, heals the wizard) | X or A | . | 1 |
+| Dash | B | / | Space |
+
+If the pet is knocked out, the wizard can stand close to wake it up faster.
 
 ## Files
 
@@ -41,5 +60,6 @@ On a phone or tablet, drag on the left side of the screen to walk and use the bu
 | `js/game.js` | Saving, the player, magic and pets |
 | `js/foes.js` | Monsters and bosses |
 | `js/story.js` | Story scenes and the quest system |
+| `js/coop.js` | Playing as the pet, on one screen or online |
 | `js/render.js` | Drawing the world and the story pictures |
 | `js/ui.js` | Menus, talking, the map and start-up |

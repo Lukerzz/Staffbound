@@ -49,7 +49,7 @@ const Quest={
   /* monsters in waves */
   waveGo(q){G.wave={id:q.id,w:-1,x:q.x,y:q.y,f:[]};q.v=1;Snd.play('warn');UI.tip('Here they come! Stay near the flag.')},
   waveFail(){const w=G.wave;if(!w)return;G.wave=null;for(const f of w.f)f.dead=true;G.foes=G.foes.filter(f=>!f.dead);S.q[w.id].n=0;this.build();UI.hudDirty=true},
-  tick(dt){const p=G.p;for(const q of G.qe){if(q.kind==='get'&&hyp(q.x-p.x,q.y-p.y)<17&&p.hp>0){Snd.play('pick');burst(q.x,q.y-6,'#fff4a0',12,50);this.bump(q.id,q.i);break}
+  tick(dt){const p=G.p;for(const q of G.qe){if(q.kind==='get'&&(hyp(q.x-p.x,q.y-p.y)<17||petAwake()&&hyp(q.x-G.pet.x,q.y-G.pet.y)<17)&&p.hp>0){Snd.play('pick');burst(q.x,q.y-6,'#fff4a0',12,50);this.bump(q.id,q.i);break}
       if(q.kind==='race'&&hyp(q.x-p.x,q.y-p.y)<24&&p.hp>0){this.ringTouch(q);break}
       if(q.dest&&G.lead&&G.lead.id===q.id&&hyp(q.x-p.x,q.y-p.y)<44&&hyp(q.x-G.lead.x,q.y-G.lead.y)<70){const id=q.id;S.q[id].n=1;S.q[id].d=1;Cine.run(async()=>{G.cam={x:q.x,y:q.y};await Cine.move(G.lead,q.x+10,q.y+4);G.lead.dir=3;if(id==='sit')await Story.sit(q);await this.turnIn(id);G.lead=null});return}}
     for(const id of this.active()){const s=this.step(id);if(S.q[id].d)continue;if(s.k==='bond'&&hearts()>=s.n){S.q[id].n=s.n;this.finishStep(id)}else if(s.k==='bond')S.q[id].n=hearts();if(s.k==='pages'&&S.q[id].n!==S.pg.length){S.q[id].n=S.pg.length;UI.hudDirty=true;if(S.pg.length>=10)this.finishStep(id)}
