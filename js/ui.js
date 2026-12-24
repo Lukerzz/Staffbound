@@ -115,7 +115,7 @@ const UI={set:{shake:true,swap:false,nick:''},hudDirty:true,boss_:null,pan:null,
   a_buy(k,c){c=+c;if(S.coins<c)return;S.coins-=c;Snd.play('coin');if(k==='staff'){S.staff++;Snd.play('level')}else if(k==='cap')S.hats.push(4);else give(k,1);this.shop()},
   /* ---- the map ---- */
   map(tr){const pc=v=>(v/MW/TS*100).toFixed(2)+'%',mk_=(x,y,h,t='span',a='')=>`<${t} class="mk" ${a} style="left:${pc(x)};top:${pc(y)}">${h}</${t}>`;let h='';const early=S.stage<7;
-    if(!early){for(const k of REGK){const r=REG[k],t=W.towns[k],a=W.arena[k];h+=mk_(tileC(t.x),tileC(t.y-7),r.town);h+=mk_(tileC(a.x),tileC(a.y),S.b[r.boss]?'✓ '+r.n:im(bossSpr(r.boss,0)))}h+=mk_(tileC(MC),tileC(36),'Willowrest')}h+=mk_(tileC(MC),tileC(MC-14),'Hearthmere');h+=mk_(tileC(W.glade.hill.x),tileC(W.glade.hill.y-3),'Old hill');
+    if(!early){for(const k of REGK){const r=REG[k],t=W.towns[k],a=W.arena[k];h+=mk_(tileC(t.x),tileC(t.y-13),r.town);h+=mk_(tileC(a.x),tileC(a.y),S.b[r.boss]?'✓ '+r.n:im(bossSpr(r.boss,0)))}h+=mk_(tileC(MC),tileC(27),'Willowrest')}h+=mk_(tileC(MC),tileC(MC-14),'Hearthmere');h+=mk_(tileC(W.glade.hill.x),tileC(W.glade.hill.y-3),'Old hill');
     for(const n of G.npcs){const o=Quest.offer(n.id),r=Quest.ready(n.id);if(o||r)h+=mk_(n.x,n.y,`<i style="background:${r?'#7affa0':'#ffd93b'};width:14px;height:14px"></i>`)}
     const t=(G.guest?this.tgt||{}:Story.target()).p;if(t)h+=mk_(t.x,t.y,'<i style="background:#ff4f6a;width:20px;height:20px"></i>');
     if(!early)for(const k in W.shrines)if(S.sh[k]){const s=W.shrines[k];h+=tr?mk_(s.x,s.y,'<i></i>','button',`data-a="go|${k}" aria-label="Travel to ${s.n}"`):mk_(s.x,s.y,'<i style="background:#6affd0;width:11px;height:11px"></i>')}

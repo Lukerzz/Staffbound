@@ -91,9 +91,10 @@ function render(){const V=View,g=V.lo.g,W2=V.w,H2=V.h;let sx=0,sy=0;if(G.shake>0
   else if(bad&&S.stage>=9&&regAt(G.camx,G.camy)==='h'){g.fillStyle='rgba(50,16,80,.24)';g.fillRect(0,0,W2,H2)}
   /* the arrow that shows the way */
   if(G.on&&!Cine.on&&!G.fight&&UI.tgt?.p){const p=G.guest&&G.pet?G.pet:G.p,q=UI.tgt.p,d=hyp(q.x-p.x,q.y-p.y);if(d>85){const a=Math.atan2(q.y-p.y,q.x-p.x);g.save();g.translate(Math.round(p.x+Math.cos(a)*36-RX),Math.round(p.y-10+Math.sin(a)*32-RY));g.rotate(a);const b=Math.sin(G.t*5);g.fillStyle='#2a1838';g.beginPath();g.moveTo(9+b,0);g.lineTo(-5+b,-7);g.lineTo(-5+b,7);g.fill();g.fillStyle='#ffd93b';g.beginPath();g.moveTo(6+b,0);g.lineTo(-3+b,-4);g.lineTo(-3+b,4);g.fill();g.restore()}}
-  g.textAlign='center';for(const n of G.nums){g.font=(n.big?'bold 12px':'bold 9px')+' "Jersey 15",monospace';const X=Math.round(n.x-RX),Y=Math.round(n.y-RY);g.globalAlpha=n.t>.55?(.8-n.t)*4:1;g.fillStyle='#1a1028';for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])g.fillText(n.s,X+a,Y+b);g.fillStyle=n.c;g.fillText(n.s,X,Y)}g.globalAlpha=1;
   if(G.fade>0){g.fillStyle='rgba(14,8,26,'+G.fade+')';g.fillRect(0,0,W2,H2)}
-  V.g.drawImage(V.lo,0,0,W2*V.s,H2*V.s)}
+  V.g.drawImage(V.lo,0,0,W2*V.s,H2*V.s);
+  /* damage numbers are drawn last, at full sharpness, so a 5 never looks like a 2 */
+  if(!(G.fade>.5)){const t=V.g,k=V.s;t.textAlign='center';t.lineJoin='round';for(const n of G.nums){t.font='700 '+Math.round(Math.max((n.big?11:8.5)*k,(n.big?21:16)*V.dpr))+'px Poppins,Verdana,sans-serif';const X=(n.x-RX)*k,Y=(n.y-RY)*k;t.globalAlpha=n.t>.55?clamp((.8-n.t)*4,0,1):1;t.lineWidth=Math.max(3*V.dpr,1.6*k);t.strokeStyle='#1a1028';t.strokeText(n.s,X,Y);t.fillStyle=n.c;t.fillText(n.s,X,Y)}t.globalAlpha=1}}
 /* once you are golden: your clothes shine, your face stays yours */
 const goldRobe=(s,dir,f)=>s.gr||(s.gr=(()=>{const c=cv(s.width,s.height);c.g.drawImage(goldOf(s),0,0);c.g.clearRect(7,9,14,8);c.g.drawImage(s,7,9,14,8,7,9,14,8);return c})());
 
